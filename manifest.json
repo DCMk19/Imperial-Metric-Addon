@@ -1,0 +1,36 @@
+{
+  "manifest_version": 2,
+  "name": "Imperial to Metric Converter",
+  "version": "1.1.0",
+  "description": "Converts imperial measurements on web pages to metric units of your choice (in·lbf to N·m, inches to mm, psi to bar, and more). Toggle on and off from the toolbar.",
+  "icons": { "48": "icon.svg", "96": "icon.svg" },
+  "permissions": ["storage"],
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Imperial to Metric",
+    "default_popup": "popup.html"
+  },
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["convert.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "commands": {
+    "toggle-conversion": {
+      "suggested_key": { "default": "Alt+Shift+U" },
+      "description": "Turn conversion on or off"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "imperial-to-metric-converter@local",
+      "strict_min_version": "109.0",
+      "update_url": "https://github.com/DCMk19/Imperial-Metric-Addon/releases/latest/download/updates.json",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}

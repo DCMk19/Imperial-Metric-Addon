@@ -1,0 +1,97 @@
+# Signs the add-on with Mozilla and publishes it as a GitHub release whenever
+# the extension's files change on main. Installed copies then update themselves
+# from the release (see "update_url" in manifest.json).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions),
+# taken from https://addons.mozilla.org/developers/addon/api/key/ :
+#   AMO_JWT_ISSUER  - the "JWT issuer" value
+#   AMO_JWT_SECRET  - the "JWT secret" value
+name: Sign and release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - manifest.json
+      - background.js
+      - content.js
+      - convert.js
+      - popup.html
+      - popup.js
+      - icon.svg
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# one release at a time, so version numbers go out in order
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  ADDON_ID: imperial-to-metric-converter@local
+  PACKAGE: imperial-to-metric-converter
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Version = the first two numbers in manifest.json + this run's number,
+      # e.g. "1.1.0" in the manifest and run 7 gives 1.1.7. Every run gets a
+      # new number, which Mozilla requires.
+      - name: Work out the version
+        run: |
+          base=$(node -p "require('./manifest.json').version.split('.').slice(0, 2).join('.')")
+          echo "VERSION=$base.${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Build the package folder
+        run: |
+          mkdir build
+          cp manifest.json background.js content.js convert.js popup.html popup.js icon.svg build/
+          node -e "
+            const fs = require('fs');
+            const file = 'build/manifest.json';
+            const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+            manifest.version = process.env.VERSION;
+            fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
+          "
+
+      - name: Sign with Mozilla (unlisted)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: npx --yes web-ext@8 sign --source-dir build --artifacts-dir signed --channel unlisted
+
+      - name: Write the update manifest
+        run: |
+          mv signed/*.xpi "signed/$PACKAGE-$VERSION.xpi"
+          node -e "
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const { VERSION, PACKAGE, ADDON_ID, GITHUB_REPOSITORY } = process.env;
+            const xpi = 'signed/' + PACKAGE + '-' + VERSION + '.xpi';
+            const hash = crypto.createHash('sha256').update(fs.readFileSync(xpi)).digest('hex');
+            const updates = { addons: { [ADDON_ID]: { updates: [{
+              version: VERSION,
+              update_link: 'https://github.com/' + GITHUB_REPOSITORY + '/releases/download/v' + VERSION + '/' + PACKAGE + '-' + VERSION + '.xpi',
+              update_hash: 'sha256:' + hash,
+            }] } } };
+            fs.writeFileSync('signed/updates.json', JSON.stringify(updates, null, 2) + '\n');
+          "
+          cat signed/updates.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "signed/$PACKAGE-$VERSION.xpi" signed/updates.json \
+            --title "v$VERSION" \
+            --notes "Signed build of commit $GITHUB_SHA. Installed copies update to this automatically." \
+            --latest

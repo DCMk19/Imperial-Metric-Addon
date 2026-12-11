@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { color-scheme: light dark; --line: rgba(128, 128, 128, .3); --accent: #1f6feb; }
+    body { font: 13px/1.4 system-ui, "Segoe UI", sans-serif; margin: 0; padding: 12px 14px; width: 340px; }
+    h1 { font-size: 14px; margin: 0; }
+    #version { font-weight: normal; opacity: .65; }
+    h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; opacity: .65; margin: 14px 0 6px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .head { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .switch { position: relative; width: 40px; height: 22px; flex: none; }
+    .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .switch span { position: absolute; inset: 0; border-radius: 11px; background: #888; transition: background .15s; pointer-events: none; }
+    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .switch input:checked + span { background: var(--accent); }
+    .switch input:checked + span::after { transform: translateX(18px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    label.opt { display: block; margin: 3px 0; }
+    #units .row { margin: 4px 0; }
+    select { font: inherit; width: 112px; padding: 2px 4px; }
+    .controls { display: flex; gap: 6px; flex: none; }
+    .controls input { font: inherit; width: 60px; padding: 2px 4px; box-sizing: border-box; }
+    .cols { display: flex; justify-content: flex-end; gap: 6px; font-size: 11px; opacity: .65; }
+    .cols span:first-child { width: 112px; }
+    .cols span:last-child { width: 60px; }
+    .hint { font-size: 11px; opacity: .65; margin: 10px 0 0; }
+    button { font: inherit; margin-top: 8px; padding: 3px 10px; }
+    body.off #settings { opacity: .45; }
+    label.dim { opacity: .5; }
+  </style>
+</head>
+<body>
+  <div class="row head">
+    <h1>Imperial to Metric <span id="version"></span></h1>
+    <label class="switch" title="Turn conversion on or off">
+      <input type="checkbox" id="enabled" aria-label="Convert units on pages">
+      <span></span>
+    </label>
+  </div>
+
+  <div id="settings">
+    <h2>Show</h2>
+    <label class="opt"><input type="radio" name="mode" value="both"> Show metric and imperial: 50 in.-lbs. (5.649 N·m)</label>
+    <label class="opt"><input type="radio" name="mode" value="replace"> Metric only: 5.649 N·m</label>
+    <label class="opt"><input type="radio" name="mode" value="imperial"> Imperial only: 50 in.-lbs.</label>
+    <label class="opt"><input type="checkbox" id="compact"> Metric only in all tables (applies to "Show metric and imperial"). Untick to show both there too; columns widen to fit</label>
+
+    <h2>On hover</h2>
+    <label class="opt"><input type="checkbox" id="hoverImperial"> Show the imperial value where the page shows metric</label>
+    <label class="opt"><input type="checkbox" id="hoverMetric"> Show the metric value where the page shows imperial</label>
+
+    <label class="opt"><input type="checkbox" id="marks"> Convert the ' and " marks as feet and inches: 5' 6" (1.676 m)</label>
+
+    <h2>Convert to</h2>
+    <div class="cols"><span>Unit</span><span>Decimals</span></div>
+    <div id="units"></div>
+    <button id="reset" type="button">Reset units and decimals</button>
+  </div>
+
+  <p class="hint">Changes apply to open pages straight away. Shortcut: Alt+Shift+U.</p>
+
+  <script src="convert.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

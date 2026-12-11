@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Imperial to Metric test page</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; max-width: 760px; }
+    table { border-collapse: collapse; margin: 12px 0; }
+    th, td { border: 1px solid #999; padding: 4px 10px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>Test page</h1>
+  <p>Load the extension, then open this file. Every measurement below should gain a metric value.</p>
+
+  <ul id="inline">
+    <li>Tighten to 50 in.-lbs. then to 25 ft.-lbs.</li>
+    <li>Rated 10 to 50 in*lbf, or 120 lbf-in, or 16 in.-oz.</li>
+    <li>1/4"-20 x 1" screw, 8-32 x 1/2" screw, 1 1/2" wide, 0.005" thick</li>
+    <li>3 ft. cord, 5 in stock, 2" x 4" bar, 100 sq. ft.</li>
+    <li>-40° to 200° F, 150 psi, 10 lbs., 8 oz., 2 gpm, 1/2 hp</li>
+    <li>Board 5' 6" long, 10' cord, 6'-2 1/2" tall, 8' x 4' sheet, 2" x 4" x 8'</li>
+    <li id="frac">Split fractions: 1<sup>1</sup>/<sub>2</sub>" long, <span>3</span>/<span>8</span>" wide, 2 <span class="f"><span>1</span>&frasl;<span>4</span></span>" tall, 5&frac12;" deep, &frac34;" thick, <b>50</b> in.-lbs., 1<sup>1</sup>/<sub>4</sub>"-7 thread</li>
+    <li id="wrapped">Wrapped fraction: <span class="dim"><span>1</span><span><sup>1</sup>/<sub>2</sub></span><span>"</span></span> and <span class="dim"><span>3</span>/<span>4</span><i>"</i></span></li>
+    <li>Left alone: lap time 5'30", it's the '90s, 40°26'46"N, the 5's</li>
+    <li><code>5 in. inside code is left alone</code></li>
+  </ul>
+
+  <table id="specs">
+    <thead>
+      <tr><th rowspan="2">Size</th><th colspan="2">Torque, in.-lbs.</th><th rowspan="2">Lg.</th><th rowspan="2">Wt., lbs.</th><th rowspan="2">Pkg. Qty.</th></tr>
+      <tr><th>Min.</th><th>Max.</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1/4"</td><td>10</td><td>50</td><td>6"</td><td>0.5</td><td>10</td></tr>
+      <tr><td>3/8"</td><td>30</td><td>150</td><td>8 1/2"</td><td>1.2</td><td>5</td></tr>
+    </tbody>
+  </table>
+
+  <!-- header and body column counts disagree, and columns are fixed-width -->
+  <table id="odd" style="table-layout: fixed; width: 240px; white-space: nowrap;">
+    <thead>
+      <tr><th colspan="2"></th><th colspan="2">Cap., lbf</th></tr>
+      <tr><th>Dia., mm</th><th>Wd., mm</th><th>Dynamic</th><th>Static</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>10</td><td>8</td><td>650</td><td>540</td></tr>
+      <tr><td>20</td><td>12</td><td>1,700</td><td>1,850</td></tr>
+    </tbody>
+  </table>
+
+  <p><button id="add" type="button">Add text later</button> <span id="late"></span></p>
+
+  <script>
+    // Stand-in for the extension storage API so the scripts also run from a plain web server.
+    if (typeof browser === 'undefined') {
+      const listeners = [];
+      const data = {};
+      window.browser = { storage: {
+        local: {
+          get: (defaults) => Promise.resolve(Object.assign({}, defaults, data)),
+          set: (values) => { Object.assign(data, values); listeners.forEach((f) => f(values, 'local')); return Promise.resolve(); },
+        },
+        onChanged: { addListener: (f) => listeners.push(f) },
+      } };
+    }
+    document.getElementById('add').addEventListener('click', () => {
+      document.getElementById('late').textContent = 'Added later: 75 in.-lbs.';
+    });
+  </script>
+  <script src="../convert.js"></script>
+  <script src="../content.js"></script>
+</body>
+</html>
