@@ -7,7 +7,7 @@
   const ext = typeof browser !== 'undefined' ? browser : chrome;
   const C = globalThis.ImperialToMetric;
   const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CODE', 'PRE', 'SVG', 'MATH', 'TITLE']);
-  const DEFAULTS = { enabled: true, mode: 'both', compactTables: true, marks: true, hoverImperial: true, hoverMetric: true, prefs: {}, decimals: {} };
+  const DEFAULTS = { enabled: true, mode: 'both', compactTables: true, marks: true, hoverImperial: true, hoverMetric: true, prefs: {}, decimals: {}, disabledSites: [] };
 
   let enabled = false;
   // mode: 'both' = imperial (metric), 'replace' = metric only, 'imperial' = page text untouched
@@ -385,9 +385,24 @@
     styled = [];
   }
 
+  // The site a frame belongs to: the address of the tab's own page where
+  // that can be read, otherwise the frame's own address.
+  function siteOf() {
+    try { return window.top.location.hostname; } catch (e) { return location.hostname; }
+  }
+
   function apply(settings) {
     if (enabled) stop();
-    enabled = !!settings.enabled;
+    // off everywhere, or switched off for this site in the popup
+    const sites = Array.isArray(settings.disabledSites) ? settings.disabledSites : [];
+    enabled = !!settings.enabled && !sites.includes(siteOf());
+    // tell the toolbar button, so its badge shows OFF on this tab
+    if (window === window.top && ext.runtime && ext.runtime.sendMessage) {
+      try {
+        const sent = ext.runtime.sendMessage({ type: 'state', active: enabled });
+        if (sent && sent.catch) sent.catch(() => {});
+      } catch (e) { /* extension reloaded */ }
+    }
     // The tooltip shows the side that is not on the page: imperial when the
     // page shows metric, metric when the page shows imperial, none when both.
     const make = (mode) => ({

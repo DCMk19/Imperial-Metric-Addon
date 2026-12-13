@@ -1,7 +1,7 @@
 'use strict';
 
 const ext = typeof browser !== 'undefined' ? browser : chrome;
-const DEFAULTS = { enabled: true, mode: 'both', compactTables: true, marks: true, hoverImperial: true, hoverMetric: true, prefs: {}, decimals: {} };
+const DEFAULTS = { enabled: true, mode: 'both', compactTables: true, marks: true, hoverImperial: true, hoverMetric: true, prefs: {}, decimals: {}, disabledSites: [] };
 const cats = globalThis.ImperialToMetric.categories;
 
 if (ext.runtime && ext.runtime.getManifest) {
@@ -14,6 +14,10 @@ const compactBox = document.getElementById('compact');
 const marksBox = document.getElementById('marks');
 const hoverImperialBox = document.getElementById('hoverImperial');
 const hoverMetricBox = document.getElementById('hoverMetric');
+const siteRow = document.getElementById('siteRow');
+const siteBox = document.getElementById('siteOn');
+let site = '';
+let disabledSites = [];
 const selects = {};
 const decimalBoxes = {};
 let prefs = {};
@@ -69,6 +73,8 @@ function show(s) {
     decimalBoxes[cat.key].value = Number.isInteger(d) ? String(d) : '';
   }
   enabledBox.checked = s.enabled;
+  disabledSites = Array.isArray(s.disabledSites) ? s.disabledSites : [];
+  showSite();
   compactBox.checked = s.compactTables;
   marksBox.checked = s.marks !== false;
   hoverImperialBox.checked = s.hoverImperial !== false;
@@ -84,6 +90,38 @@ function show(s) {
     selects[cat.key].value = want === 'off' || want === 'auto' || cat.options.includes(want) ? want : fallback;
     if (!selects[cat.key].value) selects[cat.key].value = fallback;
   }
+}
+
+// --- this site only ---
+
+function showSite() {
+  if (!site) return;
+  const on = !disabledSites.includes(site);
+  siteBox.checked = on;
+  document.body.classList.toggle('siteoff', !on);
+}
+
+siteBox.addEventListener('change', () => {
+  const rest = disabledSites.filter((h) => h !== site);
+  disabledSites = siteBox.checked ? rest : rest.concat(site);
+  showSite();
+  ext.storage.local.set({ disabledSites });
+});
+
+// which site is the popup open on?
+if (ext.tabs && ext.tabs.query) {
+  ext.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
+    let host = '';
+    try {
+      const url = new URL(tabs[0].url);
+      if (url.protocol === 'http:' || url.protocol === 'https:') host = url.hostname;
+    } catch (e) { /* no address available for this tab */ }
+    if (!host) return;
+    site = host;
+    document.getElementById('siteName').textContent = host;
+    siteRow.hidden = false;
+    showSite();
+  }, () => {});
 }
 
 enabledBox.addEventListener('change', () => {
