@@ -1,7 +1,7 @@
 'use strict';
 
 const ext = typeof browser !== 'undefined' ? browser : chrome;
-const DEFAULTS = { enabled: true, mode: 'both', compactTables: true, marks: true, hoverImperial: true, hoverMetric: true, prefs: {}, decimals: {}, disabledSites: [] };
+const DEFAULTS = { enabled: true, mode: 'both', compactTables: true, marks: true, hoverImperial: true, hoverMetric: true, prefs: {}, decimals: {}, disabledSites: [], enabledSites: [] };
 const cats = globalThis.ImperialToMetric.categories;
 
 if (ext.runtime && ext.runtime.getManifest) {
@@ -18,6 +18,7 @@ const siteRow = document.getElementById('siteRow');
 const siteBox = document.getElementById('siteOn');
 let site = '';
 let disabledSites = [];
+let enabledSites = [];
 const selects = {};
 const decimalBoxes = {};
 let prefs = {};
@@ -74,6 +75,7 @@ function show(s) {
   }
   enabledBox.checked = s.enabled;
   disabledSites = Array.isArray(s.disabledSites) ? s.disabledSites : [];
+  enabledSites = Array.isArray(s.enabledSites) ? s.enabledSites : [];
   showSite();
   compactBox.checked = s.compactTables;
   marksBox.checked = s.marks !== false;
@@ -96,16 +98,20 @@ function show(s) {
 
 function showSite() {
   if (!site) return;
-  const on = !disabledSites.includes(site);
+  // off unless switched on here; McMaster-Carr is on unless switched off
+  const on = !disabledSites.includes(site) &&
+    (enabledSites.includes(site) || /(^|\.)mcmaster\.com$/i.test(site));
   siteBox.checked = on;
   document.body.classList.toggle('siteoff', !on);
 }
 
 siteBox.addEventListener('change', () => {
-  const rest = disabledSites.filter((h) => h !== site);
-  disabledSites = siteBox.checked ? rest : rest.concat(site);
+  const off = disabledSites.filter((h) => h !== site);
+  const on = enabledSites.filter((h) => h !== site);
+  disabledSites = siteBox.checked ? off : off.concat(site);
+  enabledSites = siteBox.checked ? on.concat(site) : on;
   showSite();
-  ext.storage.local.set({ disabledSites });
+  ext.storage.local.set({ disabledSites, enabledSites });
 });
 
 // which site is the popup open on?

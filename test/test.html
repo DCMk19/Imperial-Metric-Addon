@@ -55,7 +55,8 @@
     // Stand-in for the extension storage API so the scripts also run from a plain web server.
     if (typeof browser === 'undefined') {
       const listeners = [];
-      const data = {};
+      // sites are off by default, so switch this one on
+      const data = { enabledSites: [location.hostname] };
       window.browser = { storage: {
         local: {
           get: (defaults) => Promise.resolve(Object.assign({}, defaults, data)),
